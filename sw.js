@@ -1,5 +1,5 @@
 // Bump VERSION on each deploy to push updates to all devices.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const ASSETS = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/i18n.js', 'icons/icon-192.png', 'manifest.json', 'icons/icon.svg'];
 
 self.addEventListener('install', e => {
