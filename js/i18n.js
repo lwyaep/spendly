@@ -1,6 +1,8 @@
 export const I18N = {
   en: {
     'nav.home':'Home','nav.analytics':'Analytics','nav.settings':'Settings','cur.IQD':'IQD',
+    'c.car':'Car','an.general':'General','an.vs':'{n} vs last month','an.top':'Biggest expenses','an.days':'Trend','an.cats':'Categories',
+    'set.hist':'Transactions','set.hist.d':'Browse, edit or delete any payment. It lives here so nothing gets changed by accident.','set.hist.btn':'Open transaction history','set.sadd':'Add',
     'nav.history':'History','hist.search':'Search payments…','hist.select':'Select','hist.done':'Done','hist.selected':'{n} selected','hist.all':'All','hist.more':'Show more','hist.none':'No payments found','toast.undo':'Undo',
     'nav.debts':'Debts','debt.owe':'I owe','debt.owed':'Owes me','debt.all':'All','debt.you':'You owe','debt.them':'Owed to you','debt.net':'Net',
     'debt.d.owe':'You owe','debt.d.owed':'Owes you','debt.new':'New debt','debt.edit':'Debt details','debt.who':'Person','debt.amount':'Amount',
@@ -18,7 +20,7 @@ export const I18N = {
     'err.amount':'Enter an amount first','err.name':'Enter a name first','err.storage':'Storage is full.',
     'an.daily':'Daily spending','an.pdf':'Save as PDF','an.total':'Total','an.none':'No expenses this month','an.tx':'Transactions','an.peak':'Peak day',
     'set.language':'Language','set.theme':'Theme','set.currency':'Show totals in','set.rate':'Exchange rate',
-    'set.budgets':'Budgets & categories','set.budgets.d':'Rename, change the icon, set a monthly limit (0 = no budget), or add your own.',
+    'set.budgets':'Budgets & categories','set.budgets.d':'Reorder with the arrows, rename, set a monthly limit (0 = no budget), and add subcategories like Car → Fuel.',
     'set.presets':'Quick-add presets','set.presets.d':'Tap a preset on Home to log it. You can change the amount every time you add.',
     'set.pname':'Name','set.padd':'Add preset','set.amount':'Amount','set.cadd':'Add category','set.limit':'Monthly limit',
     'set.backup':'Backup & transfer','set.backup.d':'Everything stays on this device. To move to another device, export a backup file and import it there.',
@@ -33,6 +35,8 @@ export const I18N = {
   },
   ar: {
     'nav.home':'الرئيسية','nav.analytics':'التحليلات','nav.settings':'الإعدادات','cur.IQD':'د.ع',
+    'c.car':'السيارة','an.general':'عام','an.vs':'{n} مقارنة بالشهر الماضي','an.top':'أكبر المصاريف','an.days':'الاتجاه','an.cats':'الفئات',
+    'set.hist':'المعاملات','set.hist.d':'تصفّح أي دفعة أو عدّلها أو احذفها. وضعناها هنا حتى لا يتغير شيء بالخطأ.','set.hist.btn':'فتح سجل المعاملات','set.sadd':'إضافة',
     'nav.history':'السجل','hist.search':'ابحث في المدفوعات…','hist.select':'تحديد','hist.done':'تم','hist.selected':'{n} محدد','hist.all':'الكل','hist.more':'عرض المزيد','hist.none':'لا توجد مدفوعات','toast.undo':'تراجع',
     'nav.debts':'الديون','debt.owe':'عليّ','debt.owed':'لي','debt.all':'الكل','debt.you':'عليك','debt.them':'لك','debt.net':'الصافي',
     'debt.d.owe':'عليك لـ','debt.d.owed':'مدين لك','debt.new':'دين جديد','debt.edit':'تفاصيل الدين','debt.who':'الشخص','debt.amount':'المبلغ',
@@ -50,7 +54,7 @@ export const I18N = {
     'err.amount':'أدخل المبلغ أولًا','err.name':'أدخل الاسم أولًا','err.storage':'المساحة ممتلئة.',
     'an.daily':'الإنفاق اليومي','an.pdf':'حفظ كملف PDF','an.total':'الإجمالي','an.none':'لا توجد مصاريف هذا الشهر','an.tx':'المعاملات','an.peak':'أعلى يوم',
     'set.language':'اللغة','set.theme':'المظهر','set.currency':'عرض الإجماليات بـ','set.rate':'سعر الصرف',
-    'set.budgets':'الميزانيات والفئات','set.budgets.d':'غيّر الاسم أو الأيقونة، حدّد حدًا شهريًا (0 = بدون ميزانية)، أو أضف فئتك الخاصة.',
+    'set.budgets':'الميزانيات والفئات','set.budgets.d':'غيّر الترتيب بالأسهم، وأعد التسمية، وحدّد حدًا شهريًا (0 = بدون ميزانية)، وأضف فئات فرعية مثل السيارة ← وقود.',
     'set.presets':'إعدادات الإضافة السريعة','set.presets.d':'اضغط على إعداد في الرئيسية لتسجيله. يمكنك تغيير المبلغ في كل مرة.',
     'set.pname':'الاسم','set.padd':'إضافة إعداد','set.amount':'المبلغ','set.cadd':'إضافة فئة','set.limit':'الحد الشهري',
     'set.backup':'النسخ الاحتياطي والنقل','set.backup.d':'كل شيء يبقى على هذا الجهاز. للانتقال إلى جهاز آخر، صدّر ملف نسخة احتياطية واستورده هناك.',
