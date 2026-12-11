@@ -1,6 +1,8 @@
 export const I18N = {
   en: {
     'nav.home':'Home','nav.analytics':'Analytics','nav.settings':'Settings','cur.IQD':'IQD',
+    'bal.since':'Since','bal.new':'New period','set.bal':'Balance','set.bal.d':'Your balance counts money added and spending from the start of the current period. Older entries stay in your history.','set.bal.year':'Start fresh every year (January 1)',
+    'per.title':'Start a new period','per.d':'Pick the day your money arrived. It can be any day, not just the 1st. Spending and money added before that day stop counting toward your balance.','per.zero':'Start from zero','per.zero.d':'Fresh start. Old entries stay in your history.','per.carry':'Carry over {n}','per.carry.d':'Keep what is left (or owed) from before.','per.go':'Start new period','per.done':'New period started',
     'bal.title':'Available balance','bal.add':'Add money','bal.hint':'Add the money you have to start tracking','bal.thismonth':'added this month',
     'inc.title':'Add money','inc.edit':'Edit money added','inc.note':'Source (optional), e.g. Salary','inc.money':'Money added','inc.tab.pay':'Payments','inc.tab.in':'Money added','inc.none':'No money added yet','inc.saved':'Money added',
     'gr.morning':'Good morning','gr.afternoon':'Good afternoon','gr.evening':'Good evening','gr.night':'Late night',
@@ -40,6 +42,8 @@ export const I18N = {
   },
   ar: {
     'nav.home':'الرئيسية','nav.analytics':'التحليلات','nav.settings':'الإعدادات','cur.IQD':'د.ع',
+    'bal.since':'منذ','bal.new':'فترة جديدة','set.bal':'الرصيد','set.bal.d':'يحتسب رصيدك المال المضاف والمصروفات منذ بداية الفترة الحالية. تبقى الإدخالات القديمة في سجلك.','set.bal.year':'ابدأ من جديد كل سنة (1 يناير)',
+    'per.title':'ابدأ فترة جديدة','per.d':'اختر اليوم الذي وصل فيه مالك. يمكن أن يكون أي يوم وليس الأول فقط. المصروفات والمبالغ المضافة قبل هذا اليوم لن تُحتسب في رصيدك.','per.zero':'ابدأ من الصفر','per.zero.d':'بداية جديدة. تبقى الإدخالات القديمة في سجلك.','per.carry':'ترحيل {n}','per.carry.d':'احتفظ بما تبقّى (أو المستحق) من قبل.','per.go':'ابدأ فترة جديدة','per.done':'بدأت فترة جديدة',
     'bal.title':'الرصيد المتاح','bal.add':'إضافة مال','bal.hint':'أضف المال الذي لديك لتبدأ التتبع','bal.thismonth':'أُضيف هذا الشهر',
     'inc.title':'إضافة مال','inc.edit':'تعديل المال المضاف','inc.note':'المصدر (اختياري)، مثل الراتب','inc.money':'مال مضاف','inc.tab.pay':'المدفوعات','inc.tab.in':'المال المضاف','inc.none':'لم تُضف أي مبالغ بعد','inc.saved':'تمت إضافة المال',
     'gr.morning':'صباح الخير','gr.afternoon':'مساء الخير','gr.evening':'مساء الخير','gr.night':'ليلة هادئة',

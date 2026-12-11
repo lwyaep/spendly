@@ -598,3 +598,8 @@ svg.brand:hover{transform:rotate(-6deg) scale(1.08)}
 .uline{display:block;width:0;height:2px;margin:14px auto 0;border-radius:2px;background:linear-gradient(90deg,transparent,#fbbf24,#a3e635,transparent);box-shadow:0 0 14px rgba(251,191,36,.6);animation:uline 1s 3s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes uline{to{width:170px}}
 .s1{--d:2.8s}.s2{--d:3s}.s3{--d:3.2s}.s4{--d:2.9s}.s5{--d:3.3s}
+
+/* balance period button */
+.mh-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.newp{position:relative;overflow:hidden;padding:12px 18px;border-radius:99px;background:var(--inner);border:1px solid var(--border);font-weight:600;font-size:14px;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.newp:hover{transform:translateY(-2px)}.newp:active{transform:scale(.95)}
