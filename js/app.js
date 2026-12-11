@@ -31,16 +31,16 @@ const P0 = jget('prefs', {});
 const S = {
   lang: P0.lang || (navigator.language.startsWith('ar') ? 'ar' : 'en'),
   theme: P0.theme && THEMES[P0.theme] ? P0.theme : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'),
-  rate: P0.rate || 1480, disp: P0.disp || 'IQD', period: P0.period || { start: '', carry: 0 }, autoYear: !!P0.autoYear,
+  rate: P0.rate || 1480, disp: P0.disp || 'IQD',
   cats: P0.cats || (() => { const a = Object.entries(DEF_CATS).map(([id, ic]) => ({ id, ic, name: '', limit: (P0.limits || DEFLIM)[id] ?? 0 })); a.splice(4, 0, { ...mkCar(P0.lang || (navigator.language.startsWith('ar') ? 'ar' : 'en')), limit: 250000 }); return a; })(),
-  htab: 'pay', shownS: 0, wday: 6, wk: [], openCat: null, achart: 'cats', shownT: 0, dfilter: 'all', q: '', sel: false, picked: new Set(), hlimit: 60, view: 'home', month: ymd(new Date()).slice(0, 7), hl: null, day: null, shown: 0
+  hm: '', shownR: 0, htab: 'pay', shownS: 0, wday: 6, wk: [], openCat: null, achart: 'cats', shownT: 0, dfilter: 'all', q: '', sel: false, picked: new Set(), hlimit: 60, view: 'home', month: ymd(new Date()).slice(0, 7), hl: null, day: null, shown: 0
 };
 let X = jget('xp', []).map(({ receipt, ...e }) => e);
 let D = jget('debts', []);
 const saveD = () => jset('debts', D);
 let W = jget('inc', []);
 const saveW = () => jset('inc', W);
-const savePrefs = () => jset('prefs', { lang: S.lang, theme: S.theme, rate: S.rate, disp: S.disp, cats: S.cats, carDone: true, period: S.period, autoYear: S.autoYear });
+const savePrefs = () => jset('prefs', { lang: S.lang, theme: S.theme, rate: S.rate, disp: S.disp, cats: S.cats, carDone: true });
 const saveX = () => jset('xp', X);
 if (P0.cats && !P0.carDone && !S.cats.some(c => c.id === 'car')) { S.cats.splice(Math.min(4, S.cats.length), 0, mkCar(S.lang)); savePrefs(); }
 
@@ -62,12 +62,6 @@ const subOf = sp => sp.sub ? catById(sp.cat)?.subs?.find(x => x.id === sp.sub) :
 const spLabel = sp => catName(sp.cat) + (subOf(sp) ? ' · ' + subOf(sp).name : '');
 const spIcon = sp => subOf(sp)?.ic || catIcon(sp.cat);
 const greet = () => { const h = new Date().getHours(); return T(h < 5 ? 'gr.night' : h < 12 ? 'gr.morning' : h < 18 ? 'gr.afternoon' : 'gr.evening'); };
-const periodStart = () => {
-  const jan = ymd(new Date(new Date().getFullYear(), 0, 1)), { start, carry } = S.period;
-  return S.autoYear && (!start || start < jan) ? { start: jan, carry: 0 } : { start, carry };
-};
-const balAt = date => { const p = periodStart(), f = e => e.day >= p.start && e.day < date; return p.carry + W.filter(f).reduce((a, e) => a + e.iqd, 0) - sum(list().filter(f)); };
-const balance = () => { const p = periodStart(); return { p, bal: balAt('9999-12-31'), inc: W.filter(e => e.day >= p.start).reduce((a, e) => a + e.iqd, 0) }; };
 const sum = L => L.reduce((a, e) => a + e.iqd, 0);
 const list = () => X.filter(e => !e.del);
 const catTotals = L => { const t = {}; L.forEach(e => e.splits.forEach(s => t[s.cat] = (t[s.cat] || 0) + s.iqd)); return t; };
@@ -100,50 +94,55 @@ function enter(v) { const el = $('#view-' + v); el.classList.add('enter'); setTi
 
 /* ---------- render: home ---------- */
 function renderHome() {
-  const all = list(), now = new Date(), mKey = ymd(now).slice(0, 7), L = all.filter(e => e.day.startsWith(mKey)), tot = sum(L), ct = catTotals(L);
-  const lim = S.cats.reduce((a, c) => a + (+c.limit || 0), 0), r = lim ? tot / lim : 0, dom = now.getDate();
-  const today = sum(all.filter(e => e.day === ymd(now)));
-  const B = balance(), bal = B.bal, incM = B.inc, inc = B.inc + Math.max(0, B.p.carry);
-  const state = bal < 0 ? 'var(--bad)' : inc > 0 && bal / inc < .15 ? 'var(--warn)' : (!inc && lim ? health(r) : 'var(--ok)');
-  const hc = bal < 0 || (inc > 0 && bal / inc < .15) ? state : 'var(--accent)';
+  const all = list(), now = new Date(), cur = ymd(now).slice(0, 7), mKey = S.hm || cur, isCur = mKey === cur;
+  const L = all.filter(e => e.day.startsWith(mKey)), spent = sum(L), ct = catTotals(L), recv = sum(W.filter(e => e.day.startsWith(mKey))), leftV = recv - spent;
+  const [y, mo] = mKey.split('-').map(Number), dim = new Date(y, mo, 0).getDate(), dom = isCur ? now.getDate() : dim;
+  const today = sum(all.filter(e => e.day === ymd(now))), used = recv > 0 ? Math.min(spent / recv, 1) : (spent ? 1 : 0);
+  const state = leftV < 0 ? 'var(--bad)' : recv > 0 && leftV / recv < .15 ? 'var(--warn)' : 'var(--ok)';
   root.style.setProperty('--mood', state);
-  const prevKey = ymd(new Date(now.getFullYear(), now.getMonth() - 1, 1)).slice(0, 7);
-  const prevTo = sum(all.filter(e => e.day.startsWith(prevKey) && +e.day.slice(8) <= dom)), delta = prevTo ? (tot - prevTo) / prevTo : null;
-  // last 7 days
+  const sg = (c, v) => iso(c + (S.disp === 'USD' ? nf(v / S.rate, { style: 'currency', currency: 'USD' }) : nf(Math.round(v)) + ' ' + T('cur.IQD')));
   S.wk = [...Array(7)].map((_, i) => { const d = new Date(now); d.setDate(now.getDate() - (6 - i)); const k = ymd(d); return { k, v: sum(all.filter(e => e.day === k)), wd: d.toLocaleDateString(loc(), { weekday: 'narrow' }), wl: d.toLocaleDateString(loc(), { weekday: 'short' }) }; });
   const wmx = Math.max(...S.wk.map(x => x.v), 1), wtot = S.wk.reduce((a, x) => a + x.v, 0);
-  // insights
   const topC = Object.entries(ct).sort((a, b) => b[1] - a[1])[0], big = [...L].sort((a, b) => b.iqd - a.iqd)[0];
-  const spent = new Set(L.map(e => e.day)); let free = 0; for (let d = 1; d <= dom; d++) if (!spent.has(`${mKey}-${String(d).padStart(2, '0')}`)) free++;
+  const sp = new Set(L.map(e => e.day)); let free = 0; for (let d = 1; d <= dom; d++) if (!sp.has(`${mKey}-${String(d).padStart(2, '0')}`)) free++;
   const buds = S.cats.filter(c => c.limit > 0), dt = debtTotals(), od = D.filter(d => dueState(d) === 'overdue').length;
   const dStrip = D.some(d => left(d) > 0) ? `<button class="glass dstrip rise" style="--i:6" data-act="godebts"><span>💸</span><div><small>${T('debt.you')}</small><b>${money(dt.owe)}</b></div><div><small>${T('debt.them')}</small><b>${money(dt.owed)}</b></div>${od ? `<span class="badge overdue">${nf(od)} ${T('debt.overdue')}</span>` : ''}</button>` : '';
+  const ARW = (up) => `<svg viewBox="0 0 24 24"><path d="${up ? 'M7 17L17 7M9 7h8v8' : 'M17 7L7 17M7 9v8h8'}"/></svg>`;
   $('#view-home').innerHTML = `
-  <div class="mh rise" style="--i:0;--hc:${hc}">
+  <div class="pillnav rise" style="--i:0"><button data-act="hmonth" data-d="-1">‹</button><b>${iso(mKey.replace('-', '/'))}</b><button data-act="hmonth" data-d="1" ${isCur ? 'disabled' : ''}>›</button></div>
+  <div class="mh rise" style="--i:1;--hc:${state}">
     <i class="mh-glow"></i><i class="mh-ring"></i>
-    <small class="mh-l">${T('bal.title')}</small>
-    <div class="mh-n ${bal < 0 ? 'neg' : ''}"><span id="heroAmt">${heroFmt(bal)}</span></div>
-    <small class="mh-sub">${B.p.start ? T('bal.since') + ' ' + fmtDay(B.p.start) + (incM ? ' · +' + money(incM) : '') : (incM ? '+' + money(incM) : T('bal.hint'))}</small>
-    <div class="mh-btns"><button class="addm" data-act="addmoney"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${T('bal.add')}</button><button class="newp" data-act="newperiod">↻ ${T('bal.new')}</button></div>
+    <small class="mh-l">${T('mo.left')}</small>
+    <div class="mh-n ${leftV < 0 ? 'neg' : ''}"><span id="heroAmt">${heroFmt(leftV)}</span></div>
+    <small class="mh-sub">${recv ? T('mo.of').replace('{n}', money(recv)) : T('mo.hint')}</small>
+    <button class="addm" data-act="addmoney"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${T('bal.add')}</button>
   </div>
-  <div class="stats two rise" style="--i:1">
-    <div class="stat big"><small>${T('home.spent')}</small><b id="heroSpent">${money(tot)}</b>${delta !== null ? `<span class="delta ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'} ${T('an.vs').replace('{n}', pct(Math.abs(delta)))}</span>` : ''}</div>
-    <div class="stat big"><small>${T('stat.today')}</small><b id="heroToday">${money(today)}</b></div></div>
-  ${all.length ? `
-  <div class="glass wk rise" style="--i:2"><div class="wk-h"><b>${T('home.week')}</b><span>${money(wtot)}</span></div>
+  <div class="glass flow rise" style="--i:2">
+    <div class="fl get"><span class="fi">${ARW(false)}</span><small>${T('mo.received')}</small><b id="heroRecv">${sg('+', recv)}</b></div>
+    <div class="fl out"><span class="fi">${ARW(true)}</span><small>${T('mo.spent')}</small><b id="heroSpent">${sg('−', spent)}</b></div>
+    <div class="fbar"><div class="track-bar"><div style="width:0;background:${state === 'var(--ok)' ? 'var(--accent)' : state}" data-w="${used * 100}%"></div></div><small>${T('mo.bar')}</small></div>
+  </div>
+  ${isCur ? `<div class="glass today rise" style="--i:3"><span>${T('mo.today')}</span><b id="heroToday">${sg('−', today)}</b></div>` : ''}
+  ${isCur && all.length ? `
+  <div class="glass wk rise" style="--i:4"><div class="wk-h"><b>${T('home.week')}</b><span>${money(wtot)}</span></div>
     <div class="wk-b">${S.wk.map((x, i) => `<button class="wd ${i === S.wday ? 'sel' : ''}" data-act="wday" data-i="${i}"><span class="wb"><i style="height:0;transition-delay:${i * 70}ms" data-h="${x.v ? Math.max(x.v / wmx * 64, 8) : 4}px"></i></span><small>${esc(x.wd)}</small></button>`).join('')}</div>
-    <div class="wk-r" id="wkR"></div></div>
-  ${L.length ? `<div class="ins rise" style="--i:3">
+    <div class="wk-r" id="wkR"></div></div>` : ''}
+  ${L.length ? `<div class="ins rise" style="--i:5">
     <div class="tile"><span class="ti">${esc(catIcon(topC[0]))}</span><small>${T('ins.top')}</small><b>${esc(catName(topC[0]))}</b><em>${money(topC[1])}</em></div>
     <div class="tile"><span class="ti">💎</span><small>${T('ins.big')}</small><b>${esc(big.note) || esc(spLabel(big.splits[0]))}</b><em>${money(big.iqd)}</em></div>
     <div class="tile"><span class="ti">🌿</span><small>${T('ins.free')}</small><b>${nf(free)} ${T('ins.days')}</b><em>${nf(dom)} ${T('ins.days')}</em></div>
-    <div class="tile"><span class="ti">🧾</span><small>${T('ins.count')}</small><b>${nf(L.length)}</b><em>${monthLabel()}</em></div></div>` : ''}`
-  : `<div class="glass emp rise" style="--i:2"><div class="ecard"><b></b></div><h3>${T('home.e1')}</h3><p>${T('home.e2')}</p></div>`}
+    <div class="tile"><span class="ti">🧾</span><small>${T('ins.count')}</small><b>${nf(L.length)}</b><em>${iso(mKey.replace('-', '/'))}</em></div></div>`
+  : (!recv ? `<div class="glass emp rise" style="--i:4"><div class="ecard"><b></b></div><h3>${T('home.e1')}</h3><p>${T('mo.hint')}</p></div>` : '')}
   ${dStrip}
   ${buds.length ? `<h2 class="sec rise" style="--i:7">${T('home.budgets')}</h2>
   <div class="glass list rise" style="--i:8">${buds.map(c => { const v = ct[c.id] || 0, q = v / c.limit;
     return `<div class="bud"><div class="bud-top"><span>${esc(c.ic)} ${esc(catName(c.id))}</span><span>${money(v)} / ${money(c.limit)}</span></div><div class="track-bar"><div style="width:0;background:${health(q)}" data-w="${Math.min(q, 1) * 100}%"></div></div></div>`; }).join('')}</div>` : ''}`;
-  A.wday({ dataset: { i: S.wday } });
-  countTo($('#heroAmt'), S.shown, bal, heroFmt); S.shown = bal; countTo($('#heroSpent'), S.shownS, tot); S.shownS = tot; countTo($('#heroToday'), S.shownT, today); S.shownT = today; grow();
+  if (isCur && all.length) A.wday({ dataset: { i: S.wday } });
+  countTo($('#heroAmt'), S.shown, leftV, heroFmt); S.shown = leftV;
+  countTo($('#heroRecv'), S.shownR, recv, v => sg('+', v)); S.shownR = recv;
+  countTo($('#heroSpent'), S.shownS, spent, v => sg('−', v)); S.shownS = spent;
+  if (isCur) { countTo($('#heroToday'), S.shownT, today, v => sg('−', v)); S.shownT = today; }
+  grow();
 }
 
 /* ---------- render: analytics (redesigned) ---------- */
@@ -200,9 +199,6 @@ function renderSettings() {
     `<button class="thm ${S.theme === k ? 'on' : ''}" data-act="theme" data-v="${k}"><span class="thm-pv" style="background:linear-gradient(135deg,${a},${b})"><i style="background:${c}"></i><i style="background:${c};opacity:.45"></i></span><b>${T('th.' + k)}</b></button>`).join('')}</div></div>
   <h2 class="sec">${T('set.currency')}</h2><div class="glass pad"><div class="seg" style="margin-bottom:12px">${['IQD', 'USD'].map(c => `<button class="${S.disp === c ? 'on' : ''}" data-act="disp" data-v="${c}">${c}</button>`).join('')}</div>
     <label class="rate">1 USD = <input data-chg="rate" type="number" inputmode="numeric" min="1" value="${S.rate}"> IQD</label></div>
-  <h2 class="sec">${T('set.bal')}</h2><div class="glass pad"><p class="note">${T('set.bal.d')}</p>
-    <div class="lbl" style="margin-top:0">${T('set.bal.year')}</div><div class="seg">${[[true, 'set.on'], [false, 'set.off']].map(([v, k]) => `<button class="${S.autoYear === v ? 'on' : ''}" data-act="autoyear" data-v="${v}">${T(k)}</button>`).join('')}</div>
-    <div class="btns"><button class="btn ghost" data-act="newperiod">↻ ${T('bal.new')}</button></div></div>
   <h2 class="sec">${T('set.hist')}</h2><div class="glass pad"><p class="note">${T('set.hist.d')}</p><div class="btns"><button class="btn ghost" data-act="hist">${T('set.hist.btn')} (${nf(list().length)})</button></div></div>
   <h2 class="sec">${T('set.budgets')}</h2><div class="glass pad"><p class="note">${T('set.budgets.d')}</p>
   ${S.cats.map((c, i) => `<div class="cbox"><div class="chead">
@@ -240,7 +236,7 @@ const formTotal = () => F.split ? F.lines.reduce((a, l) => a + (+l.amt || 0), 0)
 const eqText = () => { const v = formTotal(); return v && F.cur === 'USD' ? '≈ ' + money(v * S.rate) : ''; };
 const dateField = (tg, key, val) => `<div class="datef"><input class="in" inputmode="numeric" maxlength="10" placeholder="YYYY/MM/DD" data-dt="${tg}.${key}" value="${val ? val.replace(/-/g, '/') : ''}"><button type="button" class="cal" data-act="cal" aria-label="calendar">📅</button><input type="date" class="dhid" tabindex="-1" value="${val || ''}"></div>`;
 const fmtDigits = v => { const d = v.replace(/\D/g, '').slice(0, 8); return d.length > 6 ? `${d.slice(0, 4)}/${d.slice(4, 6)}/${d.slice(6)}` : d.length > 4 ? `${d.slice(0, 4)}/${d.slice(4)}` : d; };
-const dtObj = tg => tg === 'F' ? F : tg === 'IF' ? IF : tg === 'PF' ? PF : DF;
+const dtObj = tg => tg === 'F' ? F : tg === 'IF' ? IF : DF;
 const dateOk = t => { if (!/^\d{4}\/\d{2}\/\d{2}$/.test(t)) return false; const i = t.replace(/\//g, '-'), d = new Date(i + 'T00:00'); return !isNaN(d) && ymd(d) === i; };
 function openSheet(id) {
   const e = id && X.find(x => x.id === id), c0 = S.cats[0].id;
@@ -262,11 +258,11 @@ function drawSheet() {
       ${open && (open.subs || []).length ? `<div class="subs">${open.subs.map(sb => `<button class="chip sm ${F.cat === open.id && F.sub === sb.id ? 'on' : ''}" data-act="fsub" data-v="${esc(sb.id)}">${esc(sb.ic)} ${esc(sb.name)}</button>`).join('')}</div>` : ''}
       ${F.newCat ? `<div class="two newcat"><input class="in" id="fci" maxlength="2" placeholder="🏷️" style="max-width:64px"><input class="in" id="fcn" placeholder="${T('add.cname')}"><button class="btn" data-act="fcatadd" style="flex:none">${T('add.cadd')}</button></div>` : ''}`}
   <div style="margin-top:10px"><button class="chip ${F.split ? 'on' : ''}" data-act="split">🧾 ${T('add.split')}</button></div>
-  <div class="two"><div><label class="lbl">${T('add.note')}</label><input class="in" data-inp="note" value="${esc(F.note)}"></div>
-    <div style="flex:.9"><label class="lbl">${T('add.date')}</label>${dateField('F', 'day', F.day)}</div></div>
+  <label class="lbl">${T('add.note')}</label><input class="in" data-inp="note" value="${esc(F.note)}">
+  <label class="lbl">${T('add.date')}</label>${dateField('F', 'day', F.day)}
   <div class="btns">${F.id ? `<button class="btn danger" data-act="fdel">${T('add.delete')}</button>` : ''}<button class="btn" data-act="fsave">${T('add.save')}</button></div>`;
 }
-function closeSheet() { $('#sheetBg').hidden = true; F = null; DF = null; IF = null; PF = null; }
+function closeSheet() { $('#sheetBg').hidden = true; F = null; DF = null; IF = null; }
 function saveSheet() {
   const toI = v => Math.round(F.cur === 'USD' ? v * S.rate : v);
   const splits = F.split ? F.lines.map(l => { const [c, sb] = l.cat.split('|'); return { cat: c, ...(sb ? { sub: sb } : {}), iqd: toI(+l.amt || 0) }; }).filter(x => x.iqd > 0)
@@ -294,7 +290,8 @@ function drawIncome() {
   $('#sheet').innerHTML = `<div class="grab"></div><h2>${T(IF.id ? 'inc.edit' : 'inc.title')}</h2>
   <div class="amtbox"><input id="iAmt" data-iinp="amt" inputmode="decimal" placeholder="0" value="${IF.amt}"><div class="seg">${['IQD', 'USD'].map(c => `<button class="${IF.cur === c ? 'on' : ''}" data-act="icur" data-v="${c}">${c}</button>`).join('')}</div></div>
   <div class="equiv" id="iEq">${incEq()}</div>
-  <div class="two"><div><label class="lbl">${T('inc.note')}</label><input class="in" data-iinp="note" value="${esc(IF.note)}"></div><div style="flex:.9"><label class="lbl">${T('add.date')}</label>${dateField('IF', 'day', IF.day)}</div></div>
+  <label class="lbl">${T('inc.note')}</label><input class="in" data-iinp="note" value="${esc(IF.note)}">
+  <label class="lbl">${T('add.date')}</label>${dateField('IF', 'day', IF.day)}
   <div class="btns">${IF.id ? `<button class="btn danger" data-act="idelsheet">${T('add.delete')}</button>` : ''}<button class="btn" data-act="isave">${T('add.save')}</button></div>`;
 }
 function saveIncome() {
@@ -308,24 +305,6 @@ function delInc(id) {
   const gone = W.filter(e => e.id === id); if (!gone.length) return;
   W = W.filter(e => e.id !== id); saveW(); renderAll();
   toast(T('toast.deleted'), () => { W.push(...gone); saveW(); renderAll(); });
-}
-
-/* ---------- new balance period ---------- */
-let PF = null;
-function openPeriod() { PF = { day: ymd(new Date()), mode: 'zero' }; $('#sheetBg').hidden = false; drawPeriod(); buzz(); }
-function drawPeriod() {
-  const carryV = balAt(PF.day);
-  $('#sheet').innerHTML = `<div class="grab"></div><h2>${T('per.title')}</h2><p class="note">${T('per.d')}</p>
-  <label class="lbl">${T('add.date')}</label>${dateField('PF', 'day', PF.day)}
-  <div class="vis" style="margin-top:16px">
-    <button class="vopt ${PF.mode === 'zero' ? 'on' : ''}" data-act="pmode" data-v="zero"><span>0️⃣</span><div><b>${T('per.zero')}</b><small>${T('per.zero.d')}</small></div></button>
-    <button class="vopt ${PF.mode === 'carry' ? 'on' : ''}" data-act="pmode" data-v="carry"><span>↪️</span><div><b>${T('per.carry').replace('{n}', money(carryV))}</b><small>${T('per.carry.d')}</small></div></button></div>
-  <div class="btns"><button class="btn" data-act="pgo">${T('per.go')}</button></div>`;
-}
-function startPeriod() {
-  const old = S.period; S.period = { start: PF.day, carry: PF.mode === 'carry' ? balAt(PF.day) : 0 };
-  closeSheet(); savePrefs(); S.shown = 0; renderAll(); buzz();
-  toast(T('per.done'), () => { S.period = old; savePrefs(); renderAll(); });
 }
 
 /* ---------- history (all payments, quick delete) ---------- */
@@ -414,8 +393,8 @@ function drawDebt() {
   <label class="lbl">${T('debt.who')}</label><input class="in" id="dWho" list="dNames" data-dinp="who" value="${esc(DF.who)}"><datalist id="dNames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   <label class="lbl">${T('debt.amount')}</label><div class="amtbox sm"><input id="dAmt" data-dinp="amt" inputmode="decimal" placeholder="0" value="${DF.amt}">
     ${hasP ? `<div class="seg"><button class="on">${DF.cur}</button></div>` : `<div class="seg">${['IQD', 'USD'].map(c => `<button class="${DF.cur === c ? 'on' : ''}" data-act="dcur" data-v="${c}">${c}</button>`).join('')}</div>`}</div>
-  <div class="two"><div><label class="lbl">${T('debt.due')}</label>${dateField('DF', 'due', DF.due)}</div>
-    <div><label class="lbl">${T('debt.note')}</label><input class="in" data-dinp="note" value="${esc(DF.note)}"></div></div>
+  <label class="lbl">${T('debt.due')}</label>${dateField('DF', 'due', DF.due)}
+  <label class="lbl">${T('debt.note')}</label><input class="in" data-dinp="note" value="${esc(DF.note)}">
   <div class="btns">${d ? `<button class="btn danger" data-act="ddel">${T('add.delete')}</button>` : ''}<button class="btn" data-act="dsave">${T('add.save')}</button></div>`;
 }
 function saveDebt() {
@@ -485,7 +464,7 @@ async function restoreFile(f) {
     if (Array.isArray(d.w)) { const wm = new Map(W.map(e => [e.id, e])); d.w.forEach(e => { const l = wm.get(e.id); if (!l || new Date(e.ts) > new Date(l.ts)) wm.set(e.id, e); }); W = [...wm.values()]; saveW(); }
     if (Array.isArray(d.d)) { const dm = new Map(D.map(e => [e.id, e])); d.d.forEach(e => { const l = dm.get(e.id); if (!l || new Date(e.ts) > new Date(l.ts)) dm.set(e.id, e); }); D = [...dm.values()]; saveD(); }
     if (p.cats) S.cats = p.cats; else if (p.limits) S.cats.forEach(c => { c.limit = p.limits[c.id] ?? c.limit; });
-    if (p.rate) S.rate = p.rate; if (p.period) S.period = p.period; if ('autoYear' in p) S.autoYear = !!p.autoYear;
+    if (p.rate) S.rate = p.rate;
     savePrefs(); saveX(); renderAll(); toast(T('bk.done'));
   } catch { toast(T('bk.bad')); }
 }
@@ -514,10 +493,7 @@ const A = {
   icur(el) { const to = el.dataset.v; if (to === IF.cur) return; if (+IF.amt) IF.amt = to === 'USD' ? +(IF.amt / S.rate).toFixed(2) : Math.round(IF.amt * S.rate); IF.cur = to; drawIncome(); },
   isave: saveIncome,
   htab(el) { S.htab = el.dataset.v; S.sel = false; S.picked.clear(); renderHistory(); },
-  newperiod() { openPeriod(); },
-  pmode(el) { PF.mode = el.dataset.v; drawPeriod(); },
-  pgo: startPeriod,
-  autoyear(el) { S.autoYear = el.dataset.v === 'true'; savePrefs(); S.shown = 0; renderAll(); },
+  hmonth(el) { const [y, m] = (S.hm || ymd(new Date()).slice(0, 7)).split('-').map(Number); let k = ymd(new Date(y, m - 1 + +el.dataset.d, 1)).slice(0, 7); if (k >= ymd(new Date()).slice(0, 7)) k = ''; S.hm = k; enter('home'); renderHome(); },
   godebts() { go('debts'); },
   debt(el) { openDebt(el.dataset.id); },
   dfilter(el) { S.dfilter = el.dataset.v; renderDebts(); },
@@ -578,11 +554,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const h = e.target.closest('.dhid');
-  if (h) { const t = h.parentElement.querySelector('[data-dt]'), [tg, key] = t.dataset.dt.split('.'), obj = dtObj(tg); if (obj && h.value) { obj[key] = h.value; t.value = h.value.replace(/-/g, '/'); t.classList.remove('bad'); if (tg === 'PF') drawPeriod(); } return; }
+  if (h) { const t = h.parentElement.querySelector('[data-dt]'), [tg, key] = t.dataset.dt.split('.'), obj = dtObj(tg); if (obj && h.value) { obj[key] = h.value; t.value = h.value.replace(/-/g, '/'); t.classList.remove('bad'); } return; }
   const el = e.target.closest('[data-chg]'); if (el) C[el.dataset.chg]?.(el);
 });
 document.addEventListener('pointerdown', e => {
-  const t = e.target.closest('.btn,.chip,.fab,.dock-btn,.addm,.newp'); if (!t || RM) return;
+  const t = e.target.closest('.btn,.chip,.fab,.dock-btn,.addm'); if (!t || RM) return;
   const r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.6, sp = document.createElement('span');
   sp.className = 'rip'; sp.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
   t.append(sp); setTimeout(() => sp.remove(), 650);
@@ -593,7 +569,7 @@ document.addEventListener('input', e => {
   const dt = e.target.closest('[data-dt]');
   if (dt) { const [tg, key] = dt.dataset.dt.split('.'), obj = dtObj(tg); if (!obj) return; dt.value = fmtDigits(dt.value);
     const ok = dateOk(dt.value); dt.classList.toggle('bad', dt.value.length === 10 && !ok);
-    if (ok) { obj[key] = dt.value.replace(/\//g, '-'); dt.parentElement.querySelector('.dhid').value = obj[key]; if (tg === 'PF') drawPeriod(); } else if (!dt.value && key === 'due') obj.due = '';
+    if (ok) { obj[key] = dt.value.replace(/\//g, '-'); dt.parentElement.querySelector('.dhid').value = obj[key]; } else if (!dt.value && key === 'due') obj.due = '';
     return; }
   const hq = e.target.closest('[data-hq]'); if (hq) { S.q = hq.value; S.hlimit = 60; drawHList(); return; }
   const dl = e.target.closest('[data-dinp]'); if (dl && DF) { DF[dl.dataset.dinp] = dl.value; return; }
@@ -602,9 +578,9 @@ document.addEventListener('input', e => {
   $('#fEq').textContent = eqText();
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && (F || DF || IF || PF)) closeSheet();
+  if (e.key === 'Escape' && (F || DF || IF)) closeSheet();
   else if (e.key === 'Enter' && F && e.target.matches('#fAmt,[data-inp="note"]')) saveSheet();
-  else if (e.key.toLowerCase() === 'n' && !F && !DF && !IF && !PF && !e.target.matches('input,select,textarea') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); A.add(); }
+  else if (e.key.toLowerCase() === 'n' && !F && !DF && !IF && !e.target.matches('input,select,textarea') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); A.add(); }
 });
 $('#restoreIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) restoreFile(f); });
 
