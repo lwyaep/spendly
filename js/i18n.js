@@ -1,6 +1,11 @@
 export const I18N = {
   en: {
     'nav.home':'Home','nav.analytics':'Analytics','nav.settings':'Settings','cur.IQD':'IQD',
+    'bal.title':'Available balance','bal.add':'Add money','bal.hint':'Add the money you have to start tracking','bal.thismonth':'added this month',
+    'inc.title':'Add money','inc.edit':'Edit money added','inc.note':'Source (optional), e.g. Salary','inc.money':'Money added','inc.tab.pay':'Payments','inc.tab.in':'Money added','inc.none':'No money added yet','inc.saved':'Money added',
+    'gr.morning':'Good morning','gr.afternoon':'Good afternoon','gr.evening':'Good evening','gr.night':'Late night',
+    'home.week':'Last 7 days','ins.top':'Top category','ins.big':'Biggest expense','ins.free':'No-spend days','ins.count':'Payments','ins.days':'days',
+    'home.e1':'Your month starts here','home.e2':'Tap the + button to log your first expense.',
     'c.car':'Car','an.general':'General','an.vs':'{n} vs last month','an.top':'Biggest expenses','an.days':'Trend','an.cats':'Categories',
     'set.hist':'Transactions','set.hist.d':'Browse, edit or delete any payment. It lives here so nothing gets changed by accident.','set.hist.btn':'Open transaction history','set.sadd':'Add',
     'nav.history':'History','hist.search':'Search payments…','hist.select':'Select','hist.done':'Done','hist.selected':'{n} selected','hist.all':'All','hist.more':'Show more','hist.none':'No payments found','toast.undo':'Undo',
@@ -35,6 +40,11 @@ export const I18N = {
   },
   ar: {
     'nav.home':'الرئيسية','nav.analytics':'التحليلات','nav.settings':'الإعدادات','cur.IQD':'د.ع',
+    'bal.title':'الرصيد المتاح','bal.add':'إضافة مال','bal.hint':'أضف المال الذي لديك لتبدأ التتبع','bal.thismonth':'أُضيف هذا الشهر',
+    'inc.title':'إضافة مال','inc.edit':'تعديل المال المضاف','inc.note':'المصدر (اختياري)، مثل الراتب','inc.money':'مال مضاف','inc.tab.pay':'المدفوعات','inc.tab.in':'المال المضاف','inc.none':'لم تُضف أي مبالغ بعد','inc.saved':'تمت إضافة المال',
+    'gr.morning':'صباح الخير','gr.afternoon':'مساء الخير','gr.evening':'مساء الخير','gr.night':'ليلة هادئة',
+    'home.week':'آخر 7 أيام','ins.top':'أعلى فئة','ins.big':'أكبر مصروف','ins.free':'أيام بلا إنفاق','ins.count':'المدفوعات','ins.days':'أيام',
+    'home.e1':'شهرك يبدأ من هنا','home.e2':'اضغط على زر + لتسجيل أول مصروف لك.',
     'c.car':'السيارة','an.general':'عام','an.vs':'{n} مقارنة بالشهر الماضي','an.top':'أكبر المصاريف','an.days':'الاتجاه','an.cats':'الفئات',
     'set.hist':'المعاملات','set.hist.d':'تصفّح أي دفعة أو عدّلها أو احذفها. وضعناها هنا حتى لا يتغير شيء بالخطأ.','set.hist.btn':'فتح سجل المعاملات','set.sadd':'إضافة',
     'nav.history':'السجل','hist.search':'ابحث في المدفوعات…','hist.select':'تحديد','hist.done':'تم','hist.selected':'{n} محدد','hist.all':'الكل','hist.more':'عرض المزيد','hist.none':'لا توجد مدفوعات','toast.undo':'تراجع',
